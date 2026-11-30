@@ -42,6 +42,13 @@ header, main, footer {
 }
 
 header { padding-top: 20px; }
+
+/* On phones the page scrolls inside .page, not the document, so the browser's
+   toolbars stay put instead of hiding and reappearing while you scroll. */
+@media (pointer: coarse) {
+    html, body { height: 100%; overflow: hidden; }
+    .page { height: 100%; overflow-y: auto; }
+}
 h1 { font-size: 1.5rem; margin: 0 0 6px; }
 h2 { font-size: 1.05rem; margin: 20px 0 8px; display: flex; align-items: center; gap: 10px; }
 .tagline { margin: 0 0 6px; }
