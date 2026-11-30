@@ -362,8 +362,24 @@ test("typing over an opened file forgets its name; a small edit keeps it", async
 });
 
 test("fits a phone screen without horizontal scrolling", async () => {
-    const { scroll, client } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
-    assert.ok(scroll <= client, `scrollWidth ${scroll} > clientWidth ${client}`);
+    for (const selector of ["html", ".page"]) {
+        const { scroll, client } = await page.$eval(selector, el => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+        assert.ok(scroll <= client, `${selector}: scrollWidth ${scroll} > clientWidth ${client}`);
+    }
+});
+
+test("on a phone the page scrolls inside .page, so browser toolbars do not hide and reappear", async () => {
+    const state = await page.evaluate(() => {
+        const pg = document.querySelector(".page");
+        scrollTo(0, 500);
+        pg.scrollTop = 500;
+        return { coarse: matchMedia("(pointer: coarse)").matches, windowY: scrollY, pageY: pg.scrollTop, pageHeight: pg.clientHeight, viewport: innerHeight };
+    });
+    await page.evaluate(() => { document.querySelector(".page").scrollTop = 0; });
+    assert.ok(state.coarse, "the phone context has a coarse pointer");
+    assert.equal(state.windowY, 0);
+    assert.ok(state.pageY > 0, "the .page container scrolls");
+    assert.equal(state.pageHeight, state.viewport);
 });
 
 test("only the site's own files are requested and nothing is reported", async () => {
