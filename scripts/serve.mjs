@@ -31,8 +31,19 @@ export function serve({ port = 0, base = "/" } = {}) {
             return;
         }
         try {
+            const type = TYPES[path.extname(file)] || "application/octet-stream";
+            // Like GitLab Pages: a precompressed file.br / file.gz when accepted.
+            const accepts = String(req.headers["accept-encoding"] || "");
+            for (const [encoding, ext] of [["br", ".br"], ["gzip", ".gz"]]) {
+                if (!accepts.includes(encoding)) continue;
+                const body = await readFile(file + ext).catch(() => null);
+                if (!body) continue;
+                res.writeHead(200, { "content-type": type, "content-encoding": encoding, vary: "Accept-Encoding" });
+                res.end(body);
+                return;
+            }
             const body = await readFile(file);
-            res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" });
+            res.writeHead(200, { "content-type": type });
             res.end(body);
         } catch {
             res.writeHead(404).end();

@@ -18,6 +18,18 @@ self.importScripts = () => { throw new Error("importScripts is disabled"); };
 
 const ir = require("sentinel-ir");
 
+// After the first result, the other grammars load in the background one by
+// one, so the first example in another language does not wait for its
+// grammar (over a second each on a slow phone connection).
+let preloading = null;
+function preloadGrammars() {
+    preloading ??= (async () => {
+        for (const language of ir.LANGUAGES) {
+            try { await ir.initializeWasm({ languages: [language] }); } catch { /* loaded again on use */ }
+        }
+    })();
+}
+
 self.onmessage = async ({ data }) => {
     try {
         const full = await ir.analyzeAsync(data.source, data.options);
@@ -25,4 +37,5 @@ self.onmessage = async ({ data }) => {
     } catch (error) {
         self.postMessage({ id: data.id, error: error && error.message ? error.message : String(error) });
     }
+    preloadGrammars();
 };
