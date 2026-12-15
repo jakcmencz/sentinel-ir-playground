@@ -18,7 +18,10 @@ const SIGNALS = {
     crypto_use: "Cryptography",
     secret_comparison: "Compares a secret",
     secret_access: "Reads a secret",
-    process_exit: "Exits the process"
+    process_exit: "Exits the process",
+    credential_read: "Reads a credential file",
+    credential_exfiltration: "Reads a credential file and sends data away",
+    dns_exfiltration: "Hides a secret in a DNS lookup"
 };
 
 const $ = id => document.getElementById(id);

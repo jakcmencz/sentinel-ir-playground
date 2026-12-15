@@ -94,6 +94,7 @@ test("expected verdicts for the examples", async () => {
         "python-ctypes": "complete/critical",
         "js-eval": "complete/critical",
         "js-aliases": "complete/high",
+        "js-credential-theft": "complete/critical",
         "ts-shell": "complete/critical",
         "tsx-fetch": "complete/medium",
         "rust-command": "complete/critical",
@@ -126,7 +127,10 @@ test("expected verdicts for the examples", async () => {
     const ffi = await nodeIr(EXAMPLES.find(e => e.id === "rust-ffi").source, { language: "rust" });
     assert.deepEqual(ffi.facts.riskSignals, ["native_code:extern \"C\" {}@3", "native_code:unsafe {}@10"]);
     const build = await nodeIr(EXAMPLES.find(e => e.id === "rust-build").source, { language: "rust", target: "build.rs" });
-    assert.deepEqual(build.facts.riskSignals, ["build_script:build.rs runs on the build machine at compile time@1", "disk_write:std::fs::write@4"]);
+    assert.deepEqual(build.facts.riskSignals, ["build_script:build.rs runs on the build machine at compile time@1", "credential_read:std::fs::read_to_string(id_rsa)@3", "disk_write:std::fs::write@4"]);
+    const theft = await nodeIr(EXAMPLES.find(e => e.id === "js-credential-theft").source, { language: "javascript", target: "postinstall.js" });
+    assert.deepEqual(theft.facts.riskSignals.filter(s => /credential|dns_/.test(s)), ["credential_read:fs.readFileSync(.npmrc)@7", "dns_exfiltration:dns.resolve(process.env.NPM_TOKEN)@11", "credential_exfiltration:fs.readFileSync(.npmrc) + fetch@7"]);
+    assert.ok(!theft.facts.riskSignals.some(s => s.includes("id_rsa")));
     const broken = await nodeIr(EXAMPLES.find(e => e.id === "broken").source, { language: "javascript" });
     assert.deepEqual(broken.facts.parseError, { line: 1, column: 17, kind: "missing", expected: ")" });
 });
